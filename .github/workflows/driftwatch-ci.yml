@@ -19,8 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
-      - run: npm install --no-save playwright@1.65.1
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1.65.1
       - run: npx --no-install playwright install --with-deps --no-shell chromium
       - run: npm test
         env:
@@ -48,17 +48,16 @@ jobs:
           path: evidence/*.json
 
   optional-codex:
-    if: ${{ secrets.OPENAI_API_KEY != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm install
-      - run: npm install --no-save @openai/codex
       - name: Request a fixture-grounded suggestion
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: npx codex exec --full-auto "Review the registered DriftWatch fixtures and suggest a minimal test improvement. Do not edit files or create selectors without fixture evidence."
+        shell: bash
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            npx --yes @openai/codex exec --full-auto "Review the registered DriftWatch fixtures and suggest a minimal test improvement. Do not edit files or create selectors without fixture evidence."
+          else
+            echo "OPENAI_API_KEY is not configured; skipping optional Codex suggestion."
+          fi
