@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "users",
+  "fixtureRevision": "v1",
+  "kind": "api",
+  "baseline": {
+    "responseSchema": {
+      "type": "object",
+      "required": [
+        "user"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "type": "object",
+          "required": [
+            "id",
+            "email"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "email": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "user": {
+        "id": 123,
+        "email": "dev@example.test"
+      }
+    }
+  }
+}

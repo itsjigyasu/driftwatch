@@ -1,0 +1,7 @@
+{
+  "user": {
+    "id": 123,
+    "email": "dev@example.test",
+    "role": "viewer"
+  }
+}

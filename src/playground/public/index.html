@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>DriftWatch · Chaos Playground</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap bar"><a href="/" class="brand"><span class="mark" aria-hidden="true"></span>DriftWatch</a><span class="mode">Local fixtures</span></div></header>
+  <main class="wrap">
+    <section class="intro"><h1>Chaos Playground</h1><p>Break a fixture, inspect the drift, and replay a repair against deterministic checks.</p></section>
+    <div class="layout">
+      <aside class="panel controls" aria-labelledby="fixture-heading">
+        <h2 id="fixture-heading">Fixture controls</h2>
+        <button type="button" data-mutation="api-v2" aria-pressed="false">Simulate API Breaking Change <span>v1 → v2</span></button>
+        <button type="button" data-mutation="ui-redesign" aria-pressed="false">Simulate UI Redesign <span>Mutate DOM</span></button>
+        <button type="button" data-mutation="healthy" aria-pressed="true">Reset to Healthy Baseline</button>
+        <hr>
+        <button type="button" id="check" class="primary">Run DriftWatch Check</button>
+        <button type="button" id="heal" class="secondary">Heal &amp; Verify</button>
+      </aside>
+      <section class="panel results" aria-labelledby="results-heading">
+        <div class="result-head"><h2 id="results-heading">Verification</h2><span class="mode" id="fixture">API · healthy</span></div>
+        <p id="verdict" class="verdict" role="status">Ready to run a check.</p>
+        <ul id="assertions" aria-label="Verification assertions"></ul>
+        <div id="findings"></div>
+        <p id="replay"></p>
+        <div id="patch-box" hidden><h3>Unified Git patch</h3><pre id="patch" tabindex="0"></pre></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

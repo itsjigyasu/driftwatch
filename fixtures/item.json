@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "item",
+  "fixtureRevision": "v1",
+  "kind": "dom",
+  "baseline": {
+    "html": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>DriftWatch fixture</title><button role=\"button\" data-target=\"edit\" data-testid=\"edit-item\" data-action=\"Editor opened\">Edit</button>\n<output id=\"outcome\"></output><script>\ndocument.addEventListener('click', (event) => {\n  const button = event.target.closest('button[data-action]');\n  if (button) document.querySelector('#outcome').textContent = button.dataset.action;\n});\ndocument.documentElement.dataset.ready = 'true';\n</script></html>",
+    "locator": {
+      "by": "position",
+      "value": "button",
+      "index": 0
+    },
+    "targetId": "edit",
+    "actionExpectation": {
+      "text": "Editor opened"
+    }
+  }
+}
