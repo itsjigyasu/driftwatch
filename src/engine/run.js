@@ -60,6 +60,7 @@ export async function run({ command, kind, mutationId = 'healthy', browser = fal
       const agrees = actual.mutation === (evidence.verification.mutation.result === 'pass');
       evidence.status = !actual.control || !agrees ? 'inconclusive'
         : actual.mutation ? 'clean' : actual.repair ? 'verified-repair' : 'drift';
+      if (evidence.status !== 'verified-repair') delete evidence.patch;
       evidence.verification = {
         mode: 'browser', control: result(actual.control), mutation: result(actual.mutation),
         repair: actual.repair === undefined ? skipped('No unique static candidate') : result(actual.repair),

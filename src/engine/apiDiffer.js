@@ -5,27 +5,33 @@ const responseTypes = new Set(['object', 'array', 'string', 'number', 'integer',
 const keywords = new Set(['type', 'properties', 'required', 'additionalProperties', 'items']);
 
 function assertSupportedSchema(schema) {
-  if (jsonKind(schema) !== 'object' || !responseTypes.has(schema.type) ||
+  const types = Array.isArray(schema?.type) ? schema.type : [schema?.type];
+  if (jsonKind(schema) !== 'object' || !types.length || new Set(types).size !== types.length ||
+      types.some((type) => !responseTypes.has(type)) ||
       Object.keys(schema).some((key) => !keywords.has(key))) throw new Error('Unsupported fixture response schema');
   if (Object.hasOwn(schema, 'properties')) {
-    if (schema.type !== 'object' || jsonKind(schema.properties) !== 'object') throw new Error('Invalid fixture properties');
+    if (!types.includes('object') || jsonKind(schema.properties) !== 'object') throw new Error('Invalid fixture properties');
     Object.values(schema.properties).forEach(assertSupportedSchema);
   }
   if (Object.hasOwn(schema, 'required') &&
-      (schema.type !== 'object' || !Array.isArray(schema.required) ||
+      (!types.includes('object') || !Array.isArray(schema.required) ||
        schema.required.some((key) => typeof key !== 'string') ||
        new Set(schema.required).size !== schema.required.length)) throw new Error('Invalid fixture required fields');
   if (Object.hasOwn(schema, 'additionalProperties') &&
-      (schema.type !== 'object' || typeof schema.additionalProperties !== 'boolean')) {
+      (!types.includes('object') || typeof schema.additionalProperties !== 'boolean')) {
     throw new Error('Unsupported fixture additionalProperties');
   }
   if (Object.hasOwn(schema, 'items')) {
-    if (schema.type !== 'array') throw new Error('Invalid fixture items');
+    if (!types.includes('array')) throw new Error('Invalid fixture items');
     assertSupportedSchema(schema.items);
   }
 }
 
-function renames(baseline, response, at = '') {
+function renames(schema, baseline, response, at = '') {
+  if (Array.isArray(baseline) && Array.isArray(response)) {
+    return baseline.slice(0, response.length).flatMap((entry, index) =>
+      renames(schema.items ?? {}, entry, response[index], pointer(at, String(index))));
+  }
   if (jsonKind(baseline) !== 'object' || jsonKind(response) !== 'object') return [];
   const keys = Object.keys(baseline).sort();
   const removed = keys.filter((key) => !Object.hasOwn(response, key));
@@ -34,10 +40,11 @@ function renames(baseline, response, at = '') {
   for (const key of removed) {
     const matches = added.filter((name) => isDeepStrictEqual(baseline[key], response[name]));
     if (matches.length !== 1 || removed.filter((name) => isDeepStrictEqual(baseline[name], response[matches[0]])).length !== 1) continue;
-    findings.push({ code: 'renamed', location: pointer(at, key), expected: key, observed: matches[0], severity: 'breaking' });
+    findings.push({ code: 'renamed', location: pointer(at, key), expected: key, observed: matches[0], severity: schema.required?.includes(key) || (schema.additionalProperties === false && !Object.hasOwn(schema.properties ?? {}, matches[0])) ? 'breaking' : 'non-breaking' });
   }
   for (const key of keys.filter((name) => Object.hasOwn(response, name))) {
-    findings.push(...renames(baseline[key], response[key], pointer(at, key)));
+    const property = Object.hasOwn(schema.properties ?? {}, key) ? schema.properties[key] : {};
+    findings.push(...renames(property, baseline[key], response[key], pointer(at, key)));
   }
   return findings;
 }
@@ -60,10 +67,15 @@ export function apiDiffer({ baseline, response, heal, approval, makePatch }) {
   const violations = schemaIssues(responseSchema, response);
   const findings = [
     ...violations.map((issue) => ({ ...issue, severity: 'breaking' })),
-    ...renames(controlResponse, response),
+    ...renames(responseSchema, controlResponse, response),
   ];
   // Schema-compatible shape changes are informational drift.
   function compatibleChanges(schema, original, current, at = '') {
+    if (Array.isArray(original) && Array.isArray(current)) {
+      original.slice(0, current.length).forEach((entry, index) =>
+        compatibleChanges(schema.items ?? {}, entry, current[index], pointer(at, String(index))));
+      return;
+    }
     if (jsonKind(original) !== 'object' || jsonKind(current) !== 'object') return;
     for (const key of Object.keys(original).sort()) {
       if (!Object.hasOwn(current, key) && !schema.required?.includes(key)) {
@@ -75,7 +87,7 @@ export function apiDiffer({ baseline, response, heal, approval, makePatch }) {
       const property = Object.hasOwn(schema.properties ?? {}, key) ? schema.properties[key] : undefined;
       if (!Object.hasOwn(original, key) && !property && schema.additionalProperties !== false) {
         findings.push({ code: 'additionalProperties', location, expected: 'absent', observed: key, severity: 'non-breaking' });
-      } else if (property && Object.hasOwn(original, key)) compatibleChanges(property, original[key], current[key], location);
+      } else if (Object.hasOwn(original, key) && (property || schema.additionalProperties !== false)) compatibleChanges(property ?? {}, original[key], current[key], location);
     }
   }
   compatibleChanges(responseSchema, controlResponse, response);

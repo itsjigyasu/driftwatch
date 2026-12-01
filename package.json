@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node src/playground/server.js",
     "cli": "node src/cli/driftwatch.js",
-    "test": "node --test"
+    "test": "node --test",
+    "bench": "node scripts/benchmark.js"
   },
   "dependencies": {
     "express": "5.1.0",

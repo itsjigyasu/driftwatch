@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { run } from '../src/engine/run.js';
 
-test('HTTP playground serves the dashboard and replays both repairs', { timeout: 15000 }, async (context) => {
+test('HTTP playground serves the dashboard and replays both repairs', { timeout: 30000 }, async (context) => {
   const external = process.env.DRIFTWATCH_SMOKE_URL;
   let base = external;
   if (!base) {
@@ -26,6 +26,8 @@ test('HTTP playground serves the dashboard and replays both repairs', { timeout:
   for (const path of ['/', '/api/health', '/app.js', '/styles.css']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(response.headers.get('content-security-policy'), /script-src 'self'/u);
     await response.text();
   }
 
@@ -61,6 +63,45 @@ test('HTTP playground serves the dashboard and replays both repairs', { timeout:
   });
   assert.equal(invalid.status, 400);
   await invalid.text();
+  await context.test('dashboard renders script-looking findings and patch as literal text', {
+    skip: process.env.DRIFTWATCH_TEST_BROWSER !== '1',
+  }, async () => {
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch({ channel: 'chromium' });
+    try {
+      const page = await browser.newPage();
+      const marker = '<script data-test-marker>/* fixture text */</script>';
+      await page.route('**/api/heal', (route) => route.fulfill({ json: {
+        status: 'drift',
+        verification: {
+          mode: 'static-dom', replayCommand: 'local fixture',
+          control: { result: 'pass' }, mutation: { result: 'fail' }, repair: { result: 'pass' },
+        },
+        findings: [{ severity: 'breaking', code: 'missing', location: marker, expected: '', observed: marker }],
+        patch: { diff: marker },
+      } }));
+      await page.goto(base);
+      await page.getByRole('button', { name: 'Heal & Verify' }).click();
+      await page.locator('#patch-box').waitFor();
+      assert.equal(await page.locator('#patch').textContent(), marker);
+      assert.match(await page.locator('#findings').textContent(), /<script data-test-marker>/u);
+      assert.equal(await page.locator('[data-test-marker]').count(), 0);
+    } finally {
+      await browser.close();
+    }
+  });
+  for (const [body, expected] of [
+    ['{"kind":', 400],
+    [JSON.stringify({ kind: 'dom', mutationId: 'ui-redesign', html: '<script>/* inert fixture marker */</script>' }), 400],
+    [JSON.stringify({ kind: 'api', mutationId: 'x'.repeat(3000) }), 413],
+  ]) {
+    const response = await fetch(base + '/api/check', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+    });
+    assert.equal(response.status, expected);
+    assert.match(response.headers.get('content-type'), /^application\/json/u);
+    assert.doesNotMatch(await response.text(), /fixture marker/u);
+  }
 });
 
 test('CLI emits CI-friendly exit codes and the same reports as the engine', async () => {

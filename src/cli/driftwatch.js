@@ -3,7 +3,7 @@ import { run } from '../engine/run.js';
 try {
   const [command, kind, ...args] = process.argv.slice(2);
   const mutations = args.filter((arg) => arg !== '--browser');
-  if (mutations.length > 1 || args.filter((arg) => arg === '--browser').length > 1) {
+  if (mutations.some((arg) => arg.startsWith('-')) || mutations.length > 1 || args.filter((arg) => arg === '--browser').length > 1) {
     throw new Error('Usage: npm run cli -- <check|heal> <api|dom> [mutation] [--browser]');
   }
   const report = await run({ command, kind, mutationId: mutations[0], browser: args.includes('--browser') });

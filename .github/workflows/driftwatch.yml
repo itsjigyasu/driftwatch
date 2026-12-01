@@ -18,9 +18,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-package-lock
-      - run: npm test
       - run: npm install --no-save --no-package-lock playwright@1.65.1
       - run: npx --no-install playwright install --with-deps --no-shell chromium
+      - run: npm test
+        env:
+          DRIFTWATCH_TEST_BROWSER: '1'
+      - run: npm run bench
       - name: Verify all DOM repairs in Chromium
         run: |
           mkdir -p evidence
