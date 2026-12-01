@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "profile",
+  "fixtureRevision": "v1",
+  "kind": "dom",
+  "baseline": {
+    "html": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>DriftWatch fixture</title><form id=\"profile\"><button type=\"button\" role=\"button\" data-target=\"save\" data-action=\"Profile saved\">Save</button></form>\n<output id=\"outcome\"></output><script>\ndocument.addEventListener('click', (event) => {\n  const button = event.target.closest('button[data-action]');\n  if (button) document.querySelector('#outcome').textContent = button.dataset.action;\n});\ndocument.documentElement.dataset.ready = 'true';\n</script></html>",
+    "locator": {
+      "by": "role",
+      "value": "Save"
+    },
+    "targetId": "save",
+    "actionExpectation": {
+      "text": "Profile saved"
+    }
+  }
+}
