@@ -1,0 +1,63 @@
+name: DriftWatch CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1.65.1
+      - run: npx --no-install playwright install --with-deps --no-shell chromium
+      - run: npm test
+        env:
+          DRIFTWATCH_TEST_BROWSER: '1'
+      - run: npm run bench
+      - name: Check registered API and DOM fixtures
+        shell: bash
+        run: |
+          mkdir -p evidence
+          set +e
+          for fixture in api-removed api-type api-added api-v2; do
+            node src/cli/driftwatch.js check api "$fixture" > "evidence/$fixture.json"
+            code=$?
+            if [ "$code" -ne 1 ]; then echo "Unexpected API result for $fixture: $code"; exit 1; fi
+          done
+          for fixture in ui-redesign ui-duplicate ui-wrong-target; do
+            node src/cli/driftwatch.js check dom "$fixture" > "evidence/$fixture.json"
+            code=$?
+            if [ "$code" -ne 1 ]; then echo "Unexpected DOM result for $fixture: $code"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: driftwatch-drift-reports
+          path: evidence/*.json
+
+  optional-codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - name: Request a fixture-grounded suggestion
+        shell: bash
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            npx --yes @openai/codex exec --full-auto "Review the registered DriftWatch fixtures and suggest a minimal test improvement. Do not edit files or create selectors without fixture evidence."
+          else
+            echo "OPENAI_API_KEY is not configured; skipping optional Codex suggestion."
+          fi

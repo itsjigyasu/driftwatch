@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+  <title id="title">DriftWatch architecture</title>
+  <desc id="desc">Versioned API and HTML fixtures feed a shared deterministic API and DOM engine. The Chaos Playground and CLI use the engine. GitHub Actions runs tests, benchmarks, fixture checks, and uploads reports.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#91a9c8"/></marker>
+    <style>
+      text{font-family:Inter,system-ui,sans-serif;fill:#edf4ff}.title{font-size:26px;font-weight:700}.label{font-size:17px;font-weight:650}.small{font-size:13px;fill:#bdcbe0}.box{fill:#172235;stroke:#405875;stroke-width:2}.engine{fill:#14312f;stroke:#4ba98c;stroke-width:2}.ci{fill:#25233b;stroke:#8d7bd0;stroke-width:2}.line{stroke:#91a9c8;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1000" height="560" rx="20" fill="#0d1420"/>
+  <text x="48" y="54" class="title">DriftWatch · deterministic drift verification</text>
+
+  <rect x="45" y="115" width="205" height="105" rx="14" class="box"/>
+  <text x="68" y="153" class="label">Versioned fixtures</text>
+  <text x="68" y="181" class="small">API JSON + HTML snapshots</text>
+  <text x="68" y="201" class="small">Known mutations</text>
+
+  <rect x="320" y="95" width="360" height="245" rx="16" class="engine"/>
+  <text x="347" y="133" class="label">Deterministic shared engine</text>
+  <rect x="345" y="155" width="310" height="70" rx="10" class="box"/>
+  <text x="365" y="184" class="label">API JSON schema differ</text>
+  <text x="365" y="208" class="small">Stable paths · severity · contract replay</text>
+  <rect x="345" y="240" width="310" height="75" rx="10" class="box"/>
+  <text x="365" y="270" class="label">DOM differ + selector scorer</text>
+  <text x="365" y="295" class="small">Unique target · safe patch · replay</text>
+
+  <rect x="755" y="115" width="205" height="105" rx="14" class="box"/>
+  <text x="781" y="153" class="label">Evidence report</text>
+  <text x="781" y="181" class="small">Findings + patch</text>
+  <text x="781" y="201" class="small">Optional browser proof</text>
+
+  <rect x="85" y="285" width="220" height="85" rx="14" class="box"/>
+  <text x="111" y="320" class="label">Chaos Playground</text>
+  <text x="111" y="347" class="small">Express dashboard · static checks</text>
+  <rect x="695" y="285" width="220" height="85" rx="14" class="box"/>
+  <text x="777" y="320" class="label">CLI</text>
+  <text x="720" y="347" class="small">Check · heal · Chromium replay</text>
+
+  <path d="M250 166h58M680 166h65M305 327h10M680 327h10" class="line"/>
+  <path d="M195 220v55M805 220v55" class="line"/>
+  <path d="M500 340v65" class="line"/>
+  <rect x="300" y="405" width="400" height="85" rx="14" class="ci"/>
+  <text x="333" y="442" class="label">GitHub Actions</text>
+  <text x="333" y="469" class="small">Tests · benchmark · fixture checks · report artifacts</text>
+  <path d="M700 448h45" class="line"/>
+  <rect x="755" y="405" width="205" height="85" rx="14" class="box"/>
+  <text x="780" y="442" class="label">Reviewable results</text>
+  <text x="780" y="469" class="small">Pull request artifacts</text>
+</svg>

@@ -41,4 +41,4 @@ app.use((error, _request, response, _next) => {
   const status = error.status === 413 ? 413 : 400;
   response.status(status).json({ error: status === 413 ? 'Request too large' : 'Invalid JSON request' });
 });
-const server = app.listen(process.env.PORT ?? 3000, () => console.log('DriftWatch listening on port ' + server.address().port));
+const server = app.listen(Number(process.env.PORT) || 3000, '0.0.0.0', () => console.log('DriftWatch listening on ' + server.address().address + ':' + server.address().port));

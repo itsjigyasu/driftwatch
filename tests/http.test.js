@@ -19,7 +19,7 @@ test('HTTP playground serves the dashboard and replays both repairs', { timeout:
       }
     });
     const [message] = await once(server.stdout, 'data');
-    const port = /port (\d+)/u.exec(String(message))?.[1];
+    const port = /(?:port |:)(\d+)/u.exec(String(message))?.[1];
     assert.ok(Number(port) > 0, String(message));
     base = 'http://127.0.0.1:' + port;
   }
